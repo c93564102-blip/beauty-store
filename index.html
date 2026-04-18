@@ -1,0 +1,146 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H&A Beauty Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #c5a059; --black: #0d0d0d; --white: #fff; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background: #fff; color: var(--black); }
+
+        /* Header with your Logo */
+        header { background: var(--black); padding: 10px 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; border-bottom: 2px solid var(--gold); }
+        .logo-box { display: flex; align-items: center; gap: 15px; }
+        .logo-img { height: 70px; border-radius: 5px; }
+        .brand-name { color: var(--gold); font-family: 'Playfair Display'; font-size: 24px; letter-spacing: 1px; }
+
+        /* Modern Banner using your Image */
+        .hero { 
+            height: 55vh; background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('1000442990.png'); 
+            background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; text-align: center; color: white;
+        }
+
+        /* Nav Tabs */
+        .nav-tabs { background: white; padding: 20px; display: flex; justify-content: center; gap: 30px; border-bottom: 1px solid #eee; overflow-x: auto; }
+        .tab { font-size: 13px; font-weight: bold; color: #999; text-transform: uppercase; cursor: pointer; transition: 0.3s; }
+        .tab.active { color: var(--black); border-bottom: 2px solid var(--gold); padding-bottom: 5px; }
+
+        /* Product Grid */
+        .shop-container { padding: 40px 5%; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 30px; max-width: 1400px; margin: 0 auto; }
+        .product-card { background: #fff; border: 1px solid #f0f0f0; padding: 15px; position: relative; transition: 0.4s; text-align: center; }
+        .product-card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px rgba(0,0,0,0.08); }
+        .img-wrap { height: 300px; background: #fdfdfd; margin-bottom: 15px; }
+        .img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .p-title { font-family: 'Playfair Display'; font-size: 19px; margin-bottom: 10px; height: 50px; overflow: hidden; }
+        .p-price { font-weight: bold; font-size: 20px; color: var(--gold); margin-bottom: 15px; }
+        .add-btn { width: 100%; padding: 14px; background: var(--black); color: white; border: none; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+
+        /* Delete Feature */
+        .del-btn { position: absolute; top: 10px; right: 10px; background: #e74c3c; color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: none; }
+        .admin-trigger { position: fixed; bottom: 30px; left: 30px; background: var(--black); color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2000; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 3000; padding: 20px; }
+        .modal-inner { background: white; max-width: 450px; margin: 40px auto; padding: 30px; border-radius: 4px; }
+        input, select { width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #ddd; }
+        .submit-btn { width: 100%; padding: 16px; background: var(--black); color: white; border: none; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-box">
+        <img src="1000442963.png" class="logo-img" alt="H&A Logo">
+        <span class="brand-name">H&A BEAUTY</span>
+    </div>
+    <div style="color:white; font-weight:bold;">Cart: <span id="cart-count">0</span></div>
+</header>
+
+<div class="hero"></div>
+
+<div class="nav-tabs">
+    <div class="tab active" onclick="filter('ALL', this)">All Products</div>
+    <div class="tab" onclick="filter('MAKEUP', this)">Makeup</div>
+    <div class="tab" onclick="filter('SKINCARE', this)">Skincare</div>
+    <div class="tab" onclick="filter('BAGS', this)">Luxury Bags</div>
+</div>
+
+<main class="shop-container" id="grid"></main>
+
+<div class="admin-trigger" onclick="toggleModal('admin-modal')">⚙️</div>
+
+<div class="modal" id="admin-modal">
+    <div class="modal-inner">
+        <h2 style="margin-bottom:20px;">Store Management</h2>
+        <input type="text" id="nt" placeholder="Product Title">
+        <input type="number" id="np" placeholder="Price (EGP)">
+        <select id="nc">
+            <option value="MAKEUP">Makeup</option>
+            <option value="SKINCARE">Skincare</option>
+            <option value="BAGS">Bags</option>
+        </select>
+        <button class="submit-btn" onclick="addNew()">Add Item</button>
+        <button class="submit-btn" style="background:#eee; color:#333; margin-top:10px" onclick="toggleModal('admin-modal')">Close</button>
+        <button class="submit-btn" style="background:#e74c3c; margin-top:10px" onclick="localStorage.clear(); location.reload();">Reset Store</button>
+    </div>
+</div>
+
+<script>
+    // 1. القائمة الإفتراضية تظهر فوراً
+    const base = [
+        { id: 1, title: "Amanda Velvet Matte Lipstick", price: 195, cat: "MAKEUP", img: "https://images.unsplash.com/photo-1586790170083-2f9ceadc732d?w=400" },
+        { id: 2, title: "Cybele Instant Volume Mascara", price: 230, cat: "MAKEUP", img: "https://images.unsplash.com/photo-1591360236630-4fd9d216d0cf?w=400" },
+        { id: 3, title: "Luna Long-Lasting Foundation", price: 285, cat: "MAKEUP", img: "https://images.unsplash.com/photo-1599733594230-6b823276abcc?w=400" },
+        { id: 4, title: "Vichy Mineral 89 Booster", price: 1150, cat: "SKINCARE", img: "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=400" },
+        { id: 5, title: "Guess Luxury Satchel - 2026", price: 1850, cat: "BAGS", img: "https://images.unsplash.com/photo-1584917033904-493bb3c3e155?w=400" }
+    ];
+
+    let items = JSON.parse(localStorage.getItem('HA_INV')) || base;
+
+    function render(f = 'ALL') {
+        const g = document.getElementById('grid');
+        const d = f === 'ALL' ? items : items.filter(i => i.cat === f);
+        g.innerHTML = d.map(i => `
+            <div class="product-card">
+                <button class="del-btn" onclick="remove(${i.id})">×</button>
+                <div class="img-wrap"><img src="${i.img || 'https://via.placeholder.com/300'}" alt="product"></div>
+                <div class="p-title">${i.title}</div>
+                <div class="p-price">${i.price} EGP</div>
+                <button class="add-btn">Add to Bag</button>
+            </div>
+        `).join('');
+    }
+
+    function filter(c, e) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        e.classList.add('active');
+        render(c);
+    }
+
+    function toggleModal(id) {
+        const m = document.getElementById(id);
+        m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+        document.querySelectorAll('.del-btn').forEach(b => b.style.display = (m.style.display === 'block') ? 'block' : 'none');
+    }
+
+    function addNew() {
+        const t = document.getElementById('nt').value, p = document.getElementById('np').value, c = document.getElementById('nc').value;
+        if(!t || !p) return;
+        items.push({ id: Date.now(), title: t, price: p, cat: c });
+        localStorage.setItem('HA_INV', JSON.stringify(items));
+        render();
+    }
+
+    function remove(id) {
+        items = items.filter(x => x.id !== id);
+        localStorage.setItem('HA_INV', JSON.stringify(items));
+        render();
+    }
+
+    render();
+</script>
+</body>
+</html>
